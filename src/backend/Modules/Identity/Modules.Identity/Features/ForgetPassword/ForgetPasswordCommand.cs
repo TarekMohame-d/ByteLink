@@ -2,4 +2,4 @@ using Shared.Kernel.Messaging;
 
 namespace Modules.Identity.Features.ForgetPassword;
 
-public record ForgetPasswordCommand(string Email) : ITransactionalCommand;
+public record ForgetPasswordCommand(string Email) : ICommand;

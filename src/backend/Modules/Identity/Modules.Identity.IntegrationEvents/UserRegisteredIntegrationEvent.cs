@@ -1,9 +1,6 @@
-using Shared.Infrastructure.Messaging;
+using ModularOutbox.Abstractions;
 
 namespace Modules.Identity.IntegrationEvents;
 
 public record UserRegisteredIntegrationEvent(Guid UserId, string Email, string Token, string TokenExpiresAt)
-    : IIntegrationEvent
-{
-    public Guid EventId { get; init; } = Guid.CreateVersion7();
-}
+    : IntegrationEvent;

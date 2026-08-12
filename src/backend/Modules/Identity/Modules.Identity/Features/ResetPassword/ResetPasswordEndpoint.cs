@@ -1,16 +1,17 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Shared.Extensions;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 
 namespace Modules.Identity.Features.ResetPassword;
 
-public static class ResetPasswordEndpoint
+public class ResetPasswordEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/reset-password", HandleAsync);
+        app.MapPost("/reset-password", HandleAsync).WithName("reset-password").WithSummary("Reset password.");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -20,6 +21,6 @@ public static class ResetPasswordEndpoint
     )
     {
         var result = await handler.Handle(command, ct);
-        return result.IsSuccess ? Results.Ok() : result.ToProblemDetails();
+        return result.Match(() => Results.Ok());
     }
 }

@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using ModularOutbox.Abstractions;
 using Modules.Identity.Domain;
 using Modules.Identity.Infrastructure.Persistence;
 using Modules.Identity.IntegrationEvents;
 using Modules.Identity.Interfaces;
-using Shared.Infrastructure.Messaging;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 
@@ -13,8 +13,7 @@ internal sealed class ForgetPasswordHandler(
     IdentityDbContext dbContext,
     ISecureGenerator secureGenerator,
     ISecureHasher secureHasher,
-    IOutboxWriter<IdentityDbContext> outboxWriter,
-    OutboxSignalChannel signalChannel
+    IOutboxWriter outboxWriter
 ) : ICommandHandler<ForgetPasswordCommand>
 {
     public async Task<Result> Handle(ForgetPasswordCommand command, CancellationToken ct)
@@ -39,11 +38,9 @@ internal sealed class ForgetPasswordHandler(
 
         dbContext.ForgetPasswordTokens.Add(forgetPassword);
 
-        outboxWriter.Write(integrationEvent);
+        outboxWriter.Enqueue(integrationEvent, ct);
 
         await dbContext.SaveChangesAsync(ct);
-
-        signalChannel.Signal();
 
         return Result.Success();
     }

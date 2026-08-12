@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using ModularOutbox.Abstractions;
 using Modules.Identity.Infrastructure.Persistence;
 using Modules.Identity.IntegrationEvents;
 using Modules.Identity.Interfaces;
-using Shared.Infrastructure.Messaging;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 
@@ -12,8 +12,7 @@ internal sealed class ResendEmailVerificationHandler(
     IdentityDbContext dbContext,
     ISecureGenerator secureGenerator,
     ISecureHasher secureHasher,
-    IOutboxWriter<IdentityDbContext> outboxWriter,
-    OutboxSignalChannel signalChannel
+    IOutboxWriter outboxWriter
 ) : ICommandHandler<ResendEmailVerificationCommand>
 {
     public async Task<Result> Handle(ResendEmailVerificationCommand command, CancellationToken ct)
@@ -46,11 +45,9 @@ internal sealed class ResendEmailVerificationHandler(
 
         var integrationEvent = new ResendEmailVerificationIntegrationEvent(email, token, expiresIn);
 
-        outboxWriter.Write(integrationEvent);
+        outboxWriter.Enqueue(integrationEvent, ct);
 
         await dbContext.SaveChangesAsync(ct);
-
-        signalChannel.Signal();
 
         return Result.Success();
     }

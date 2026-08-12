@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using ModularOutbox.EntityFrameworkCore.DependencyInjection;
 using Modules.Identity.Domain;
-using Shared.Infrastructure.Messaging.Extensions;
 
 namespace Modules.Identity.Infrastructure.Persistence;
 
@@ -18,7 +18,7 @@ public class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : Db
         base.OnModelCreating(modelBuilder);
         modelBuilder.HasDefaultSchema(Schema);
 
-        modelBuilder.ApplyMessagingConfigurations();
+        modelBuilder.ApplyModularOutboxConfigurations(this);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IdentityDbContext).Assembly);
     }
 }

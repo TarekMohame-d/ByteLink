@@ -10,6 +10,9 @@
     <PackageReference Include="Hangfire.AspNetCore" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="ZiggyCreatures.FusionCache" />
+
+    <PackageReference Include="ModularOutbox.Abstractions" />
+    <PackageReference Include="ModularOutbox.EntityFrameworkCore" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,16 +1,15 @@
 using System.Text;
-using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using ModularOutbox.EntityFrameworkCore.DependencyInjection;
 using Modules.Identity.Infrastructure.Auth;
 using Modules.Identity.Infrastructure.Persistence;
 using Modules.Identity.Infrastructure.Services;
 using Modules.Identity.Interfaces;
-using Shared;
 using Shared.Kernel.Settings;
 
 namespace Modules.Identity;
@@ -35,14 +34,7 @@ internal static class DependencyInjection
         services.AddSingleton<ISecureGenerator, SecureGenerator>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
-
-        var asm = typeof(DependencyInjection).Assembly;
-
-        services.AddHandlersFromAssembly(asm);
-        services.AddIntegrationEventHandlersFromAssembly(asm);
-        services.AddResilientIntegrationEventHandlers();
-
-        services.AddValidatorsFromAssembly(asm, ServiceLifetime.Scoped, includeInternalTypes: true);
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 
         return services;
     }
@@ -52,11 +44,14 @@ internal static class DependencyInjection
         IConfiguration configuration
     )
     {
-        services.AddDbContext<IdentityDbContext>(opt =>
-        {
-            opt.UseNpgsql(configuration.GetConnectionString("DefaultConnection"))
-                .UseSnakeCaseNamingConvention();
-        });
+        services.AddDbContext<IdentityDbContext>(
+            (sp, opt) =>
+            {
+                opt.UseNpgsql(configuration.GetConnectionString("DefaultConnection"))
+                    .UseModularOutbox(sp)
+                    .UseSnakeCaseNamingConvention();
+            }
+        );
 
         return services;
     }
