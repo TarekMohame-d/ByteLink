@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Modules.Notifications.Infrastructure.Services;
 using Modules.Notifications.Interfaces;
-using Shared;
 using Shared.Kernel.Settings;
 
 namespace Modules.Notifications;
@@ -17,8 +16,6 @@ internal static class DependencyInjection
     )
     {
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>()!;
-
-        var assembly = typeof(NotificationsModuleExtensions).Assembly;
 
         var smtpClient = new SmtpClient(emailSettings.SmtpServer, int.Parse(emailSettings.SmtpPort))
         {
@@ -33,8 +30,6 @@ internal static class DependencyInjection
             .AddSmtpSender(smtpClient);
 
         services.AddSingleton<IFileReader, FileReader>();
-        services.AddIntegrationEventHandlersFromAssembly(assembly);
-        services.AddResilientIntegrationEventHandlers();
 
         return services;
     }

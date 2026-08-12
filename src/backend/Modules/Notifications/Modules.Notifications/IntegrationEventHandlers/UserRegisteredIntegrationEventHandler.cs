@@ -1,8 +1,8 @@
 using FluentEmail.Core;
 using Microsoft.Extensions.Logging;
+using ModularOutbox.Abstractions;
 using Modules.Identity.IntegrationEvents;
 using Modules.Notifications.Interfaces;
-using Shared.Infrastructure.Messaging;
 
 namespace Modules.Notifications.IntegrationEventHandlers;
 
@@ -17,11 +17,11 @@ public class UserRegisteredIntegrationEventHandler(
     {
         string consumerName = GetType().Name;
 
-        if (await inboxStore.HasBeenProcessedAsync(integrationEvent.EventId, consumerName, ct))
+        if (await inboxStore.HasBeenProcessedAsync(integrationEvent.Id, consumerName, ct))
         {
             logger.LogInformation(
                 "Event {EventId} was already processed by {ConsumerName}. Skipping email.",
-                integrationEvent.EventId,
+                integrationEvent.Id,
                 consumerName
             );
             return;
@@ -44,6 +44,6 @@ public class UserRegisteredIntegrationEventHandler(
             .Body(html, isHtml: true)
             .SendAsync(ct);
 
-        await inboxStore.MarkAsProcessedAsync(integrationEvent.EventId, consumerName, ct);
+        await inboxStore.MarkAsProcessedAsync(integrationEvent.Id, consumerName, ct);
     }
 }
