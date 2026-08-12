@@ -17,4 +17,7 @@
   <Folder Name="/src/backend/Modules/Notifications/">
     <Project Path="src/backend/Modules/Notifications/Modules.Notifications/Modules.Notifications.csproj" />
   </Folder>
+  <Folder Name="/src/backend/Modules/UrlShortener/">
+    <Project Path="src/backend/Modules/UrlShortener/Modules.UrlShortener/Modules.UrlShortener.csproj" />
+  </Folder>
 </Solution>

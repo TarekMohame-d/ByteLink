@@ -1,16 +1,17 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Shared.Extensions;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 
 namespace Modules.Identity.Features.VerifyEmail;
 
-public static class VerifyEmailEndpoint
+public class VerifyEmailEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/verify-email", HandleAsync);
+        app.MapPost("/verify-email", HandleAsync).WithName("verify-email").WithSummary("Verify email.");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -20,6 +21,6 @@ public static class VerifyEmailEndpoint
     )
     {
         var result = await handler.Handle(command, ct);
-        return result.IsSuccess ? Results.Ok() : result.ToProblemDetails();
+        return result.Match(() => Results.Ok());
     }
 }

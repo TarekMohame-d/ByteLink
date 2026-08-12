@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StackExchange.Redis;
@@ -10,7 +11,7 @@ public sealed class DistributedRateLimiterMiddleware(RequestDelegate next, IConn
         @"
         local count = redis.call('INCR', @key)
         if count == 1 then
-            redis.call('EXPIRE', @key, @windowSeconds)
+            redis.call('EXPIRE', @key, @ttlSeconds)
         end
         return count
     "
@@ -19,7 +20,14 @@ public sealed class DistributedRateLimiterMiddleware(RequestDelegate next, IConn
     public async Task InvokeAsync(HttpContext context)
     {
         var endpoint = context.GetEndpoint();
-        string ipAddress = context.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
+
+        var remoteIp = context.Connection.RemoteIpAddress;
+        string ipAddress = remoteIp switch
+        {
+            null => "anonymous",
+            _ when IPAddress.IsLoopback(remoteIp) => "127.0.0.1",
+            _ => remoteIp.ToString().Replace(':', '_'),
+        };
 
         string policyName = "global";
         int maxRequests = 100;
@@ -34,8 +42,11 @@ public sealed class DistributedRateLimiterMiddleware(RequestDelegate next, IConn
         string timeSlot = DateTime.UtcNow.ToString("yyyyMMddHHmm");
         RedisKey redisKey = $"rl:{policyName}:{ipAddress}:{timeSlot}";
 
+        // Keep key alive long enough to auto-cleanup after the window passes
+        int ttlSeconds = windowSeconds * 2;
+
         var db = redis.GetDatabase();
-        var result = await db.ScriptEvaluateAsync(_rateLimitScript, new { key = redisKey, windowSeconds });
+        var result = await db.ScriptEvaluateAsync(_rateLimitScript, new { key = redisKey, ttlSeconds });
         long currentCount = (long)result;
 
         if (currentCount > maxRequests)
@@ -46,7 +57,6 @@ public sealed class DistributedRateLimiterMiddleware(RequestDelegate next, IConn
             var problemDetails = new ProblemDetails
             {
                 Status = StatusCodes.Status429TooManyRequests,
-
                 Title = "Too Many Requests",
                 Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
                 Detail =

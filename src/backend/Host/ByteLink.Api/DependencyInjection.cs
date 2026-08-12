@@ -1,15 +1,24 @@
 using System.Data.Common;
 using System.Diagnostics;
-using ByteLink.Api.Infrastructure;
+using System.Reflection;
+using FluentValidation;
 using Hangfire;
 using Hangfire.PostgreSql;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
+using ModularOutbox.Core.DependencyInjection;
+using ModularOutbox.EntityFrameworkCore.DependencyInjection;
+using ModularOutbox.PostgreSQL.DependencyInjection;
+using Modules.Identity;
+using Modules.Notifications;
+using Modules.UrlShortener;
 using Npgsql;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.Retry;
 using Shared.Constants;
+using Shared.Kernel.Messaging;
 using StackExchange.Redis;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Backplane.StackExchangeRedis;
@@ -19,6 +28,13 @@ namespace ByteLink.Api;
 
 public static class DependencyInjection
 {
+    private static readonly Assembly[] assemblies =
+    [
+        typeof(IdentityModuleExtensions).Assembly,
+        typeof(NotificationsModuleExtensions).Assembly,
+        typeof(UrlShortenerModuleExtensions).Assembly,
+    ];
+
     public static IServiceCollection AddHostServices(
         this IServiceCollection services,
         IConfiguration configuration
@@ -33,6 +49,12 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
 
         services.AddCache(configuration);
+
+        services.AddHandlersFromAssembly(assemblies);
+
+        services.AddValidatorsFromAssemblies(assemblies, ServiceLifetime.Scoped, includeInternalTypes: true);
+
+        services.AddModularOutbox(configuration);
 
         return services;
     }
@@ -94,7 +116,8 @@ public static class DependencyInjection
         return services;
     }
 
-    private static IServiceCollection AddApplicationResilience(this IServiceCollection services) =>
+    private static IServiceCollection AddApplicationResilience(this IServiceCollection services)
+    {
         services.AddResiliencePipeline(
             ResilienceConstants.StandardPolicy,
             builder =>
@@ -139,6 +162,9 @@ public static class DependencyInjection
             }
         );
 
+        return services;
+    }
+
     private static IServiceCollection AddCache(this IServiceCollection services, IConfiguration configuration)
     {
         var valkeyConnectionString = configuration.GetConnectionString("Valkey")!;
@@ -179,6 +205,75 @@ public static class DependencyInjection
                     }
                 )
             );
+
+        return services;
+    }
+
+    private static IServiceCollection AddHandlersFromAssembly(
+        this IServiceCollection services,
+        params Assembly[] assemblies
+    )
+    {
+        if (assemblies is null || assemblies.Length == 0)
+            return services;
+
+        services.Scan(scan =>
+            scan.FromAssemblies(assemblies)
+                .AddClasses(c => c.AssignableTo(typeof(ICommandHandler<>)), publicOnly: false)
+                .AsImplementedInterfaces()
+                .WithTransientLifetime()
+                .AddClasses(c => c.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces()
+                .WithTransientLifetime()
+                .AddClasses(c => c.AssignableTo(typeof(IQueryHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces()
+                .WithTransientLifetime()
+        );
+
+        return services;
+    }
+
+    private static IServiceCollection AddModularOutbox(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection")!;
+        services.AddModularOutbox(outbox =>
+        {
+            outbox.ConfigureOptions(options =>
+            {
+                options.ConnectionString = connectionString;
+                options.MaxRetries = 3;
+                options.Schema = "messaging";
+                options.BatchSize = 100;
+
+                options.EnableDeliveryService = true;
+                options.EnableCleanupService = true;
+            });
+
+            outbox
+                .RegisterHandlersFromAssemblies(assemblies)
+                .AddResilienceDecorators()
+                .UseEntityFrameworkCore()
+                .UsePostgreSql(connectionString);
+        });
+
+        return services;
+    }
+
+    private static IServiceCollection AddDataProtection(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
+        var redisConnectionString = configuration.GetConnectionString("Valkey")!;
+        var redis = ConnectionMultiplexer.Connect(redisConnectionString);
+
+        services
+            .AddDataProtection()
+            .SetApplicationName("ByteLink")
+            .PersistKeysToStackExchangeRedis(redis, "DataProtection-Keys");
 
         return services;
     }

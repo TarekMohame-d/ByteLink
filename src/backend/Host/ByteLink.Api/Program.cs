@@ -3,8 +3,10 @@ using ByteLink.Api;
 using ByteLink.Api.Extensions;
 using ByteLink.Api.Middlewares;
 using dotenv.net;
+using Microsoft.AspNetCore.HttpOverrides;
 using Modules.Identity;
 using Modules.Notifications;
+using Modules.UrlShortener;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -28,9 +30,10 @@ builder
     .Services.AddHostServices(builder.Configuration)
     .AddSharedServices(builder.Configuration)
     .AddIdentityModule(builder.Configuration)
-    .AddNotificationsModule(builder.Configuration);
+    .AddNotificationsModule(builder.Configuration)
+    .AddUrlShortenerModule(builder.Configuration);
 
-builder.Services.AddGlobalMessagingDecorators();
+builder.Services.AddMessagingDecorators();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -40,6 +43,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddOpenApi();
 
 builder.Services.AddHealthChecks();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
@@ -91,10 +103,11 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 
 app.UseCustomHangfireDashboard(builder.Configuration);
-
-app.UseHangfireJobs();
+app.UseUrlShortenerModuleBackgroundJobs();
 
 app.MapIdentityEndpoints();
+
+app.MapUrlShortenerEndpoints();
 
 // app.UseIdentityModuleBackgroundJobs(builder.Environment);
 

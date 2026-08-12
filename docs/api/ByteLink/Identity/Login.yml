@@ -15,6 +15,15 @@ http:
       }
   auth: inherit
 
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.body) {
+          bru.setEnvVar("accessToken", res.body.accessToken);
+          bru.setEnvVar("refreshToken", res.body.refreshToken);
+        }
+
 settings:
   encodeUrl: true
   timeout: 0

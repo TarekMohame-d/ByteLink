@@ -2,15 +2,16 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Shared.Constants;
+using Shared.Extensions;
 using Shared.Kernel.Messaging;
 
 namespace Modules.Identity.Features.Logout;
 
-public static class LogoutEndpoint
+public class LogoutEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/logout", HandleAsync);
+        app.MapPost("/logout", HandleAsync).WithName("logout").WithSummary("Logout user.");
     }
 
     private static async Task<IResult> HandleAsync(

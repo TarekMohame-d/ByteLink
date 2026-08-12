@@ -2,17 +2,19 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Shared.Extensions;
-using Shared.Infrastructure.Middlewares;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 
 namespace Modules.Identity.Features.ForgetPassword;
 
-public static class ForgetPasswordEndpoint
+public class ForgetPasswordEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/forget-password", HandleAsync).RequireEmailLimit();
+        app.MapPost("/forget-password", HandleAsync)
+            .RequireEmailLimit()
+            .WithName("forget-password")
+            .WithSummary("Send email to reset password.");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -22,6 +24,7 @@ public static class ForgetPasswordEndpoint
     )
     {
         var result = await handler.Handle(command, ct);
-        return result.IsSuccess ? Results.Ok() : result.ToProblemDetails();
+
+        return result.Match(() => Results.Ok());
     }
 }

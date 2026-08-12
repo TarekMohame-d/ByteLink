@@ -3,17 +3,18 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 using Shared.Constants;
+using Shared.Extensions;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 using Shared.Kernel.Settings;
 
 namespace Modules.Identity.Features.Login;
 
-public static class LoginEndpoint
+public class LoginEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/login", HandleAsync);
+        app.MapPost("/login", HandleAsync).WithName("login").WithSummary("Login user.");
     }
 
     private static async Task<IResult> HandleAsync(

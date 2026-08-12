@@ -8,11 +8,11 @@ using Shared.Kernel.ResultPattern;
 
 namespace Modules.Identity.Features.UserData;
 
-public static class UserDataEndpoint
+public class UserDataEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapGet("/me", HandleAsync).RequireAuthorization();
+        app.MapGet("/me", HandleAsync).RequireAuthorization().WithName("me").WithSummary("Get user data.");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -28,6 +28,6 @@ public static class UserDataEndpoint
 
         var query = new UserDataQuery(userId.Value);
         var result = await handler.Handle(query, ct);
-        return result.IsSuccess ? Results.Ok(result.Value) : result.ToProblemDetails();
+        return result.Match(x => Results.Ok(x));
     }
 }

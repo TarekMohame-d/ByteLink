@@ -1,0 +1,19 @@
+info:
+  name: Get Url Stats
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{host}}/urls/:shortCode/stats"
+  params:
+    - name: shortCode
+      value: uw2YK1rn
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

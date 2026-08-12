@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using ModularOutbox.Abstractions;
 using Modules.Identity.Domain;
 using Modules.Identity.Infrastructure.Persistence;
 using Modules.Identity.IntegrationEvents;
 using Modules.Identity.Interfaces;
-using Shared.Infrastructure.Messaging;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 
@@ -13,8 +13,7 @@ internal sealed class RegisterHandler(
     IdentityDbContext dbContext,
     ISecureHasher secureHasher,
     ISecureGenerator secureGenerator,
-    IOutboxWriter<IdentityDbContext> outboxWriter,
-    OutboxSignalChannel signalChannel
+    IOutboxWriter outboxWriter
 ) : ICommandHandler<RegisterCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(RegisterCommand command, CancellationToken ct)
@@ -46,11 +45,9 @@ internal sealed class RegisterHandler(
         dbContext.Users.Add(user);
         dbContext.EmailVerificationTokens.Add(emailVerification);
 
-        outboxWriter.Write(integrationEvent);
+        outboxWriter.Enqueue(integrationEvent, ct);
 
         await dbContext.SaveChangesAsync(ct);
-
-        signalChannel.Signal();
 
         return user.Id;
     }

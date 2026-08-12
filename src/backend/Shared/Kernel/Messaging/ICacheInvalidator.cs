@@ -1,13 +1,11 @@
 namespace Shared.Kernel.Messaging;
 
-public interface ICacheInvalidator : ICommand
+public interface ICacheInvalidator
 {
     string[] CacheKeys { get; }
     string? CacheSetKey { get; }
 }
 
-public interface ICacheInvalidator<TResponse> : ICommand<TResponse>
-{
-    string[] CacheKeys { get; }
-    string? CacheSetKey { get; }
-}
+public interface ICacheInvalidatorCommand : ICommand, ICacheInvalidator { }
+
+public interface ICacheInvalidatorCommand <TResponse> : ICommand<TResponse>, ICacheInvalidator { }

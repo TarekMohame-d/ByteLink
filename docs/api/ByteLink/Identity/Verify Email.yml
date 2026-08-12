@@ -10,7 +10,7 @@ http:
     type: json
     data: |-
       {
-        "token": "_d0T-UzsYPmAUGAGxg-zg5GuNYYTyiLSdBJ4Bv-mS2M"
+        "token": "oJZtlJcRm5m1WpqXPQ5s1JHWxClyr2iBCXJSoLcaiX0"
       }
   auth: inherit
 

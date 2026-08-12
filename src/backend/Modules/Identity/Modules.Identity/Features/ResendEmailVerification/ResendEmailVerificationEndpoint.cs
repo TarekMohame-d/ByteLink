@@ -7,11 +7,14 @@ using Shared.Kernel.ResultPattern;
 
 namespace Modules.Identity.Features.ResendEmailVerification;
 
-public static class ResendEmailVerificationEndpoint
+public class ResendEmailVerificationEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/resend-verification", HandleAsync).RequireEmailLimit();
+        app.MapPost("/resend-verification", HandleAsync)
+            .RequireEmailLimit()
+            .WithName("resend-verification")
+            .WithSummary("Resend email verification.");
     }
 
     private static async Task<IResult> HandleAsync(
@@ -21,6 +24,6 @@ public static class ResendEmailVerificationEndpoint
     )
     {
         var result = await handler.Handle(command, ct);
-        return result.IsSuccess ? Results.Ok() : result.ToProblemDetails();
+        return result.Match(() => Results.Ok());
     }
 }

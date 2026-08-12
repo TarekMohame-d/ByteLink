@@ -3,17 +3,18 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 using Shared.Constants;
+using Shared.Extensions;
 using Shared.Kernel.Messaging;
 using Shared.Kernel.ResultPattern;
 using Shared.Kernel.Settings;
 
 namespace Modules.Identity.Features.RefreshToken;
 
-public static class RefreshTokenEndpoint
+public class RefreshTokenEndpoint : IEndpoint
 {
-    public static void MapEndpoint(RouteGroupBuilder group)
+    public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        group.MapPost("/refresh-token", HandleAsync);
+        app.MapPost("/refresh-token", HandleAsync).WithName("refresh-token").WithSummary("Refresh token.");
     }
 
     private static async Task<IResult> HandleAsync(
