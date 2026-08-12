@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Text.Json;
 using DbUp;
 using dotenv.net;
 using Microsoft.Extensions.Configuration;
@@ -17,15 +18,14 @@ if (Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") == "Development")
     DotEnv.Fluent().WithProbeForEnv(probeLevelsToSearch: 10).WithTrimValues().Load();
 }
 
-IConfiguration configuration = new ConfigurationBuilder()
-    .AddEnvironmentVariables()
-    .Build();
+IConfiguration configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
 
 string GetRequiredSetting(string key) =>
-    configuration[key] ?? throw new InvalidOperationException($"💥 Critical Error: Configuration key [{key}] is missing.");
+    configuration[key]
+    ?? throw new InvalidOperationException($"💥 Critical Error: Configuration key [{key}] is missing.");
 
-
-var connectionString = configuration.GetConnectionString("DefaultConnection")
+var connectionString =
+    configuration.GetConnectionString("DefaultConnection")
     ?? GetRequiredSetting("ConnectionStrings:DefaultConnection");
 
 var adminId = GetRequiredSetting("AdminSettings:Id");
@@ -59,12 +59,12 @@ if (shouldReset)
 EnsureDatabase.For.PostgresqlDatabase(connectionString);
 
 // Define Monolith Modules
-var modules = new[] { "Identity", "Messaging" };
+var modules = new[] { "Identity", "UrlShortener" };
 
 // Execute Migrations Per Module (Isolated Schemas)
 foreach (var module in modules)
 {
-    var schemaName = module.ToLowerInvariant();
+    var schemaName = JsonNamingPolicy.SnakeCaseLower.ConvertName(module);
     var scriptPrefix = $"ByteLink.Migrations.Scripts.{module}.";
 
     LogSection($"Processing Module: [{module}] -> Target Schema: [{schemaName}]");
@@ -92,7 +92,7 @@ foreach (var module in modules)
                 { "adminFirstName", adminFirstName },
                 { "adminLastName", adminLastName },
                 { "adminEmail", adminEmail },
-                { "adminPasswordHash", adminPassword }
+                { "adminPasswordHash", adminPassword },
             }
         )
         .Build();
