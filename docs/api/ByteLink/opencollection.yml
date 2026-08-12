@@ -18,6 +18,9 @@ request:
   headers:
     - name: X-Device-Id
       value: 019f8080-3bd3-72ef-aefc-053dc62d367d
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
 bundled: false
 extensions:
   bruno:
